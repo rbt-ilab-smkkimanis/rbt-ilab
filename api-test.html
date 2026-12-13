@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1">
+<title>RBT i-LAB API Test</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #102C43;
+  color: white;
+  padding: 24px;
+}
+button {
+  padding: 14px;
+  width: 100%;
+  background: #14768C;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+pre {
+  background: #071C2C;
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>RBT i-LAB V1.5.0</h1>
+<h3>API Browser Test</h3>
+<p>SMK KIMANIS</p>
+
+<button onclick="testAPI()">
+UJI SAMBUNGAN API
+</button>
+
+<pre id="result">Belum diuji</pre>
+
+<script>
+const API =
+'https://script.google.com/macros/s/AKfycbwnm4Hpfi9gOm7maTfL23728_TIzspGEl9S5cA5bWUPMRYhH92Az1XwrkV34_rDb8vE/exec';
+
+async function testAPI() {
+  const output =
+    document.getElementById('result');
+
+  output.textContent = 'Menguji API...';
+
+  try {
+    const response = await fetch(API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain'
+      },
+      body: JSON.stringify({
+        action: 'verifyStudent',
+        studentId: 'TEST001',
+        token: 'INVALID_TEST_TOKEN'
+      }),
+      redirect: 'follow'
+    });
+
+    const data = await response.json();
+
+    const pass =
+      response.ok &&
+      data.success === false &&
+      data.message === 'UNAUTHORIZED';
+
+    output.textContent =
+      'HTTP: ' + response.status +
+      '\n\n' +
+      JSON.stringify(data, null, 2) +
+      '\n\n' +
+      (pass ?
+        'BROWSER API TEST: PASS' :
+        'BROWSER API TEST: FAIL');
+
+  } catch (error) {
+    output.textContent =
+      'BROWSER API TEST: FAIL\n' +
+      error.message;
+  }
+}
+</script>
+
+</body>
+</html>
