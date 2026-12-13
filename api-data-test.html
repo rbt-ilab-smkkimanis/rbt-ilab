@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1">
+<title>RBT i-LAB Data Test</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #102C43;
+  color: white;
+  padding: 24px;
+}
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+button {
+  background: #14768C;
+  color: white;
+  border: 0;
+}
+button:disabled {
+  opacity: .5;
+}
+pre {
+  background: #071C2C;
+  padding: 16px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<h1>RBT i-LAB V1.5.0</h1>
+<h3>API Data Submission Test</h3>
+<p>SMK KIMANIS</p>
+<p>Student ID: TEST001</p>
+
+<label for="token">Kod akses ujian</label>
+<input type="password" id="token"
+autocomplete="off"
+placeholder="Tampal LOCAL_TEST_TOKEN">
+
+<button id="run" onclick="runTest()">
+UJI PENGHANTARAN DATA
+</button>
+
+<pre id="result">Belum diuji</pre>
+
+<script>
+const API =
+'https://script.google.com/macros/s/AKfycbwnm4Hpfi9gOm7maTfL23728_TIzspGEl9S5cA5bWUPMRYhH92Az1XwrkV34_rDb8vE/exec';
+
+const quizId = crypto.randomUUID();
+const amaliId = crypto.randomUUID();
+
+async function runTest() {
+  const output =
+    document.getElementById('result');
+  const button =
+    document.getElementById('run');
+  const input =
+    document.getElementById('token');
+  const token = input.value.trim();
+
+  if (token.length !== 72) {
+    output.textContent =
+      'Kod akses tidak lengkap.';
+    return;
+  }
+
+  button.disabled = true;
+  output.textContent = '';
+
+  const base = {
+    studentId: 'TEST001',
+    token: token,
+    module: 'MOD01'
+  };
+
+  function log(text) {
+    output.textContent += text + '\n';
+  }
+
+  async function send(data) {
+    const response = await fetch(API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain'
+      },
+      body: JSON.stringify({
+        ...base, ...data
+      }),
+      redirect: 'follow'
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        'HTTP ERROR: ' + response.status
+      );
+    }
+
+    return await response.json();
+  }
+
+  function check(label, passed) {
+    log(label + ': ' +
+      (passed ? 'PASS' : 'FAIL'));
+
+    if (!passed) {
+      throw new Error(label + ' FAILED');
+    }
+  }
+
+  try {
+    const verify = await send({
+      action: 'verifyStudent'
+    });
+
+    check('STUDENT VERIFIED',
+      verify.success === true);
+
+    const quizData = {
+      action: 'saveQuiz',
+      recordId: quizId,
+      level: 2,
+      score: 3,
+      maxScore: 5
+    };
+
+    const quiz = await send(quizData);
+
+    check('QUIZ SUBMISSION',
+      quiz.success === true);
+
+    const duplicate = await send(quizData);
+
+    check('DUPLICATE QUIZ REJECTED',
+      duplicate.message ===
+      'DUPLICATE RECORD');
+
+    const amali = await send({
+      action: 'saveAmali',
+      recordId: amaliId,
+      taskId: 2,
+      status: 'COMPLETED'
+    });
+
+    check('AMALI SUBMISSION',
+      amali.success === true);
+
+    const achievement = await send({
+      action: 'syncAchievement'
+    });
+
+    check('ACHIEVEMENT SYNC',
+      achievement.success === true);
+
+    check('XP CALCULATION',
+      achievement.xp === 70);
+
+    log('\nXP: ' + achievement.xp);
+    log('BADGES: ' +
+      achievement.badges.join(', '));
+
+    log('\nRESULT: 6/6');
+    log('DATA SUBMISSION TEST: PASS');
+
+  } catch (error) {
+    log('\nTEST STOPPED: ' + error.message);
+    log('Semak rekod sebelum mengulang ujian.');
+  } finally {
+    input.value = '';
+    button.disabled = false;
+  }
+}
+</script>
+
+</body>
+</html>
